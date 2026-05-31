@@ -1,0 +1,155 @@
+================================================================================
+ZERO-SHOT NL2SQL EVALUATION REPORT - RIDESHARE
+================================================================================
+
+Date: 2026-05-27 12:26:27
+Configuration: NO system prompt, NO examples, NO rules
+Database: rideshare.db
+Total Questions: 30
+Execution Accuracy: 8/30 = 26.7%
+Exact Match: 0/30 = 0.0%
+
+Breakdown by Level:
+  Simple: EX=7/10 (70.0%), EM=0/10 (0.0%)
+  Medium: EX=1/10 (10.0%), EM=0/10 (0.0%)
+  Complex: EX=0/10 (0.0%), EM=0/10 (0.0%)
+
+Failed Queries (Zero-Shot):
+
+Q2 [Simple]: Show all active drivers
+  Generated: SELECT * FROM drivers WHERE status = 'active';
+  Gold: SELECT d.driver_id, u.name, u.city, d.vehicle_make, d.vehicle_model, d.vehicle_year, d.license_plate, d.rating, d.is_active FROM drivers d JOIN users u ON d.user_id = u.user_id WHERE d.is_active = 1
+
+Q7 [Simple]: Show the most expensive trips
+  Generated: SELECT * FROM trips ORDER BY price DESC LIMIT 10;
+  Gold: SELECT t.trip_id, t.rider_id, t.driver_id, t.status, t.distance_km, t.duration_mins, t.total_fare, t.payment_method FROM trips t ORDER BY t.total_fare DESC
+
+Q10 [Simple]: Show users who are drivers
+  Generated: SELECT * FROM users WHERE role = 'driver';
+  Gold: SELECT u.user_id, u.name, u.city, u.date_joined FROM users u WHERE u.is_driver = 1
+
+Q11 [Medium]: Show completed trips with driver names
+  Generated: SELECT trips.*, drivers.name 
+FROM trips 
+JOIN drivers ON trips.driver_id = drivers.id 
+WHERE trips.status = 'completed';
+  Gold: SELECT t.trip_id, u.name AS driver_name, t.total_fare, t.distance_km, t.duration_mins FROM trips t JOIN drivers d ON t.driver_id = d.driver_id JOIN users u ON d.user_id = u.user_id WHERE LOWER(t.statu
+
+Q12 [Medium]: What is the total revenue by payment method?
+  Generated: SELECT payment_method, SUM(revenue) AS total_revenue
+FROM transactions
+GROUP BY payment_method;
+  Gold: SELECT t.payment_method, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM trips t WHERE LOWER(t.status) = 'completed' GROUP BY t.payment_method ORDER BY total_revenue DESC
+
+Q13 [Medium]: Show popular pickup zones
+  Generated: SELECT pickup_zone, COUNT(*) AS popularity
+FROM rides
+GROUP BY pickup_zone
+ORDER BY popularity DESC;
+  Gold: SELECT pl.zone_name, pl.city, COUNT(t.trip_id) AS total_pickups FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id GROUP BY pl.zone_name, pl.city ORDER BY total_pickups DESC
+
+Q14 [Medium]: What is the average fare per city?
+  Generated: SELECT city, AVG(fare) AS average_fare FROM your_table_name GROUP BY city;
+  Gold: SELECT u.city, ROUND(AVG(t.total_fare), 2) AS avg_fare, COUNT(t.trip_id) AS total_trips FROM trips t JOIN riders r ON t.rider_id = r.rider_id JOIN users u ON r.user_id = u.user_id GROUP BY u.city ORDE
+
+Q15 [Medium]: Show cancelled trips and reasons
+  Generated: SELECT trip_id, reason FROM trips WHERE status = 'cancelled';
+  Gold: SELECT t.trip_id, c.cancelled_by, c.reason, c.cancelled_at FROM trips t JOIN cancellations c ON t.trip_id = c.trip_id WHERE LOWER(t.status) = 'cancelled'
+
+Q16 [Medium]: Which riders have taken the most trips?
+  Generated: SELECT rider_id, COUNT(*) AS trip_count
+FROM trips
+GROUP BY rider_id
+ORDER BY trip_count DESC;
+  Gold: SELECT u.name, u.city, r.total_trips FROM riders r JOIN users u ON r.user_id = u.user_id ORDER BY r.total_trips DESC LIMIT 10
+
+Q18 [Medium]: What is the average driver rating by city?
+  Generated: SELECT city, AVG(driver_rating) AS average_driver_rating
+FROM drivers
+GROUP BY city;
+  Gold: SELECT u.city, ROUND(AVG(d.rating), 2) AS avg_rating, COUNT(d.driver_id) AS driver_count FROM drivers d JOIN users u ON d.user_id = u.user_id GROUP BY u.city ORDER BY avg_rating DESC
+
+Q19 [Medium]: Show trips with surge pricing above 1.5
+  Generated: SELECT * FROM trips WHERE surge_pricing > 1.5;
+  Gold: SELECT t.trip_id, t.surge_multiplier, t.base_fare, t.total_fare FROM trips t WHERE t.surge_multiplier > 1.5 ORDER BY t.surge_multiplier DESC
+
+Q20 [Medium]: Show drivers with no trips
+  Generated: SELECT * FROM drivers WHERE id NOT IN (SELECT driver_id FROM trips);
+  Gold: SELECT d.driver_id, u.name FROM drivers d JOIN users u ON d.user_id = u.user_id LEFT JOIN trips t ON d.driver_id = t.driver_id GROUP BY d.driver_id HAVING COUNT(t.trip_id) = 0
+
+Q21 [Complex]: What is the daily revenue for the last 7 days?
+  Generated: SELECT DATE(order_date) AS day, SUM(revenue) AS daily_revenue
+FROM orders
+WHERE order_date >= DATE('now', '-7 days')
+GROUP BY day
+ORDER BY day;
+  Gold: SELECT DATE(t.completed_at) AS trip_date, ROUND(SUM(t.total_fare), 2) AS daily_revenue, COUNT(t.trip_id) AS trip_count FROM trips t WHERE LOWER(t.status) = 'completed' AND t.completed_at >= datetime('
+
+Q22 [Complex]: Which drivers have the highest revenue?
+  Generated: SELECT driver_id, SUM(revenue) AS total_revenue
+FROM trips
+GROUP BY driver_id
+ORDER BY total_revenue DESC
+LIMIT 1;
+  Gold: SELECT u.name, d.rating, COUNT(t.trip_id) AS total_trips, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM drivers d JOIN users u ON d.user_id = u.user_id LEFT JOIN trips t ON d.driver_id = t.driver_
+
+Q23 [Complex]: Show cancellations by driver vs rider
+  Generated: SELECT 
+    CASE 
+        WHEN role = 'driver' THEN 'Driver' 
+        ELSE 'Rider' 
+    END AS role_type, 
+    COUNT(*) AS cancellations 
+FROM 
+    cancellations 
+GROUP BY 
+    role_type;
+  Gold: SELECT c.cancelled_by, COUNT(c.cancel_id) AS cancellation_count FROM cancellations c GROUP BY c.cancelled_by
+
+Q24 [Complex]: What is the average trip distance by zone type?
+  Generated: SELECT zone_type, AVG(trip_distance) AS average_trip_distance
+FROM trips
+GROUP BY zone_type;
+  Gold: SELECT l.zone_type, ROUND(AVG(t.distance_km), 2) AS avg_distance, COUNT(t.trip_id) AS total_trips FROM trips t JOIN locations l ON t.pickup_location_id = l.location_id WHERE LOWER(t.status) = 'complet
+
+Q25 [Complex]: Show monthly revenue trends for this year
+  Generated: SELECT strftime('%Y-%m', date) AS month, SUM(revenue) AS total_revenue
+FROM sales
+WHERE strftime('%Y', date) = strftime('%Y', 'now')
+GROUP BY month
+ORDER BY month;
+  Gold: SELECT strftime('%Y-%m', t.completed_at) AS month, ROUND(SUM(t.total_fare), 2) AS monthly_revenue, COUNT(t.trip_id) AS trip_count FROM trips t WHERE LOWER(t.status) = 'completed' AND strftime('%Y', t.
+
+Q26 [Complex]: Which users have never taken a trip?
+  Generated: SELECT * FROM users WHERE id NOT IN (SELECT user_id FROM trips);
+  Gold: SELECT u.user_id, u.name, u.city FROM users u LEFT JOIN riders r ON u.user_id = r.user_id LEFT JOIN trips t ON r.rider_id = t.rider_id WHERE u.is_driver = 0 AND t.trip_id IS NULL GROUP BY u.user_id
+
+Q27 [Complex]: Show average rating given by riders to drivers
+  Generated: SELECT AVG(rating) AS average_rating FROM ratings;
+  Gold: SELECT AVG(rv.rating) AS avg_review_rating FROM reviews rv JOIN users u_reviewer ON rv.reviewer_id = u_reviewer.user_id WHERE u_reviewer.is_driver = 0
+
+Q28 [Complex]: What is the peak hour for trip requests?
+  Generated: SELECT strftime('%H', request_time) AS hour, COUNT(*) AS trip_count
+FROM trip_requests
+GROUP BY hour
+ORDER BY trip_count DESC
+LIMIT 1;
+  Gold: SELECT strftime('%H', t.requested_at) AS hour_of_day, COUNT(t.trip_id) AS trip_requests FROM trips t GROUP BY strftime('%H', t.requested_at) ORDER BY trip_requests DESC LIMIT 3
+
+Q29 [Complex]: Show the most common pickup-dropoff zone pairs
+  Generated: SELECT pickup_zone, dropoff_zone, COUNT(*) AS pair_count
+FROM rides
+GROUP BY pickup_zone, dropoff_zone
+ORDER BY pair_count DESC;
+  Gold: SELECT pl.zone_name AS pickup_zone, dl.zone_name AS dropoff_zone, COUNT(t.trip_id) AS trip_count FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id JOIN locations dl ON t.dropoff_
+
+Q30 [Complex]: Calculate driver utilization rate (active drivers with trips vs total active drivers)
+  Generated: SELECT 
+    (COUNT(DISTINCT d.driver_id) * 1.0 / (SELECT COUNT(*) FROM drivers WHERE status = 'active')) AS utilization_rate
+FROM 
+    drivers d
+JOIN 
+    trips t ON d.driver_id = t.driver_id
+WHERE 
+ 
+  Gold: SELECT ROUND(COUNT(DISTINCT CASE WHEN t.trip_id IS NOT NULL THEN d.driver_id END) * 100.0 / COUNT(DISTINCT d.driver_id), 2) AS utilization_rate FROM drivers d LEFT JOIN trips t ON d.driver_id = t.driv

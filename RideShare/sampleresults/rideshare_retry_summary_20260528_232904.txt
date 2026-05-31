@@ -1,0 +1,13 @@
+================================================================================
+RIDESHARE NL2SQL EVALUATION REPORT (WITH RETRY)
+================================================================================
+
+Date: 2026-05-28 23:30:16
+Total Questions: 30
+Execution Accuracy: 23/30 = 76.7%
+Exact Match: 7/30 = 23.3%
+
+Retry Statistics:
+  Queries retried: 0
+  Total retries: 0
+  Succeeded on retry: 0

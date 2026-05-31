@@ -1,0 +1,137 @@
+ID,Level,Question,Generated_SQL,Gold_SQL,EX,EM,Match_Type
+1,Simple,Show me all users,SELECT * FROM users;,"SELECT u.user_id, u.name, u.email, u.phone, u.city, u.date_joined, u.is_driver FROM users u",PASS,FAIL,exact_match
+2,Simple,Show all active drivers,"SELECT d.driver_id, u.name, u.city, d.vehicle_make, d.vehicle_model, d.vehicle_year, d.license_plate, d.rating, d.is_active 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+WHERE d.is_active = 1","SELECT d.driver_id, u.name, u.city, d.vehicle_make, d.vehicle_model, d.vehicle_year, d.license_plate, d.rating, d.is_active FROM drivers d JOIN users u ON d.user_id = u.user_id WHERE d.is_active = 1",PASS,PASS,exact_match
+3,Simple,Show all riders,"SELECT r.rider_id, u.name, u.city, r.rating, r.total_trips, r.created_at 
+FROM riders r 
+JOIN users u ON r.user_id = u.user_id;","SELECT r.rider_id, u.name, u.city, r.rating, r.total_trips FROM riders r JOIN users u ON r.user_id = u.user_id",PASS,FAIL,keys_match
+4,Simple,How many completed trips are there?,SELECT COUNT(*) AS total_completed_trips FROM trips t WHERE LOWER(t.status) = 'completed',SELECT COUNT(*) AS total_completed_trips FROM trips t WHERE LOWER(t.status) = 'completed',PASS,PASS,exact_match
+5,Simple,Show cancelled trips,"SELECT t.trip_id, c.cancelled_by, c.reason, c.cancelled_at 
+FROM trips t 
+JOIN cancellations c ON t.trip_id = c.trip_id 
+WHERE c.cancelled_at >= datetime('now', '-X days')","SELECT t.trip_id, t.rider_id, t.driver_id, t.status, t.distance_km, t.duration_mins, t.total_fare FROM trips t WHERE LOWER(t.status) = 'cancelled'",FAIL,FAIL,no_match
+6,Simple,Show all locations,SELECT * FROM locations;,"SELECT l.location_id, l.zone_name, l.city, l.latitude, l.longitude, l.zone_type FROM locations l",PASS,FAIL,exact_match
+7,Simple,Show the most expensive trips,"SELECT t.driver_id, ROUND(SUM(t.total_fare), 2) AS total_fare 
+FROM trips t 
+LEFT JOIN drivers d ON t.driver_id = d.driver_id 
+GROUP BY t.driver_id 
+ORDER BY total_fare DESC 
+LIMIT 10","SELECT t.trip_id, t.rider_id, t.driver_id, t.status, t.distance_km, t.duration_mins, t.total_fare, t.payment_method FROM trips t ORDER BY t.total_fare DESC",FAIL,FAIL,no_match
+8,Simple,Show drivers with rating above 4.5,"SELECT d.driver_id, LOWER(u.name) AS name, d.rating 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+WHERE d.rating > 4.5","SELECT d.driver_id, u.name, u.city, d.rating FROM drivers d JOIN users u ON d.user_id = u.user_id WHERE d.rating > 4.5",PASS,FAIL,keys_match
+9,Simple,Show all payments,"SELECT p.payment_id, p.trip_id, p.amount, p.method, p.status, p.paid_at 
+FROM payments p
+WHERE p.LOWER(status) = 'failed';","SELECT p.payment_id, p.trip_id, p.amount, p.method, p.status, p.paid_at FROM payments p",FAIL,FAIL,"error: Execution failed on sql 'SELECT p.payment_id, p.tr"
+10,Simple,Show users who are drivers,"SELECT u.user_id, u.name, u.email, u.phone, u.city, u.date_joined 
+FROM users u 
+WHERE u.is_driver = 1","SELECT u.user_id, u.name, u.city, u.date_joined FROM users u WHERE u.is_driver = 1",PASS,FAIL,keys_match
+11,Medium,Show completed trips with driver names,"SELECT t.trip_id, u.name AS u.name 
+FROM trips t 
+JOIN drivers d ON t.driver_id = d.driver_id 
+JOIN users u ON d.user_id = u.user_id 
+WHERE LOWER(t.status) = 'completed'","SELECT t.trip_id, u.name AS driver_name, t.total_fare, t.distance_km, t.duration_mins FROM trips t JOIN drivers d ON t.driver_id = d.driver_id JOIN users u ON d.user_id = u.user_id WHERE LOWER(t.status) = 'completed'",FAIL,FAIL,"error: Execution failed on sql 'SELECT t.trip_id, u.name "
+12,Medium,What is the total revenue by payment method?,"SELECT LOWER(p.method) AS method, ROUND(SUM(p.amount), 2) AS total_total_fare 
+FROM payments p 
+JOIN trips t ON p.trip_id = t.trip_id 
+WHERE LOWER(t.status) = 'completed' 
+GROUP BY LOWER(p.method);","SELECT t.payment_method, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM trips t WHERE LOWER(t.status) = 'completed' GROUP BY t.payment_method ORDER BY total_revenue DESC",PASS,FAIL,exact_match
+13,Medium,Show popular pickup zones,"SELECT pl.zone_name, COUNT(t.trip_id) AS total_trips 
+FROM locations pl 
+LEFT JOIN trips t ON t.pickup_location_id = pl.location_id 
+GROUP BY pl.zone_name 
+ORDER BY total_trips DESC;","SELECT pl.zone_name, pl.city, COUNT(t.trip_id) AS total_pickups FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id GROUP BY pl.zone_name, pl.city ORDER BY total_pickups DESC",PASS,FAIL,keys_match
+14,Medium,What is the average fare per city?,"SELECT u.city, ROUND(AVG(t.total_fare), 2) AS avg_fare, COUNT(t.trip_id) AS total_trips 
+FROM trips t 
+JOIN riders r ON t.rider_id = r.rider_id 
+JOIN users u ON r.user_id = u.user_id 
+WHERE LOWER(t.status) = 'completed' 
+GROUP BY u.city 
+ORDER BY avg_fare DESC;","SELECT u.city, ROUND(AVG(t.total_fare), 2) AS avg_fare, COUNT(t.trip_id) AS total_trips FROM trips t JOIN riders r ON t.rider_id = r.rider_id JOIN users u ON r.user_id = u.user_id WHERE LOWER(t.status) = 'completed' GROUP BY u.city ORDER BY avg_fare DESC",PASS,PASS,exact_match
+15,Medium,Show cancelled trips and reasons,"SELECT t.trip_id, c.reason 
+FROM cancellations c 
+LEFT JOIN trips t ON c.trip_id = t.trip_id 
+WHERE t.trip_id IS NULL;","SELECT t.trip_id, c.cancelled_by, c.reason, c.cancelled_at FROM trips t JOIN cancellations c ON t.trip_id = c.trip_id WHERE LOWER(t.status) = 'cancelled'",FAIL,FAIL,no_match
+16,Medium,Which riders have taken the most trips?,"SELECT u.name, COUNT(t.trip_id) AS total_trips 
+FROM riders r 
+JOIN users u ON r.user_id = u.user_id 
+LEFT JOIN trips t ON r.rider_id = t.rider_id 
+GROUP BY r.rider_id, u.name 
+ORDER BY total_trips DESC 
+LIMIT 10","SELECT u.name, u.city, r.total_trips FROM riders r JOIN users u ON r.user_id = u.user_id ORDER BY r.total_trips DESC LIMIT 10",FAIL,FAIL,no_match
+17,Medium,Show failed payments,"SELECT p.payment_id, p.trip_id, p.amount, p.method, LOWER(p.status) AS status 
+FROM payments p 
+WHERE LOWER(p.status) = 'failed'","SELECT p.payment_id, p.trip_id, p.amount, p.method, p.status FROM payments p WHERE LOWER(p.status) = 'failed'",PASS,FAIL,exact_match
+18,Medium,What is the average driver rating by city?,"SELECT u.city, ROUND(AVG(d.rating), 2) AS avg_driver_rating 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+GROUP BY u.city;","SELECT u.city, ROUND(AVG(d.rating), 2) AS avg_rating, COUNT(d.driver_id) AS driver_count FROM drivers d JOIN users u ON d.user_id = u.user_id GROUP BY u.city ORDER BY avg_rating DESC",PASS,FAIL,keys_match
+19,Medium,Show trips with surge pricing above 1.5,"SELECT t.trip_id, t.rider_id, t.driver_id, t.surge_multiplier, t.total_fare 
+FROM trips t 
+WHERE t.surge_multiplier > 1.5","SELECT t.trip_id, t.surge_multiplier, t.base_fare, t.total_fare FROM trips t WHERE t.surge_multiplier > 1.5 ORDER BY t.surge_multiplier DESC",PASS,FAIL,keys_match
+20,Medium,Show drivers with no trips,"SELECT d.driver_id, u.name 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+LEFT JOIN trips t ON d.driver_id = t.driver_id 
+WHERE t.trip_id IS NULL","SELECT d.driver_id, u.name FROM drivers d JOIN users u ON d.user_id = u.user_id LEFT JOIN trips t ON d.driver_id = t.driver_id WHERE t.trip_id IS NULL",PASS,PASS,exact_match
+21,Complex,What is the daily revenue for the last 7 days?,"SELECT DATE(t.completed_at) AS trip_date, ROUND(SUM(t.total_fare), 2) AS daily_total_fare 
+FROM trips t 
+WHERE LOWER(t.status) = 'completed' 
+AND t.completed_at >= datetime('now', '-7 days') 
+GROUP BY DATE(t.completed_at) 
+ORDER BY trip_date DESC;","SELECT DATE(t.completed_at) AS trip_date, ROUND(SUM(t.total_fare), 2) AS daily_revenue, COUNT(t.trip_id) AS trip_count FROM trips t WHERE LOWER(t.status) = 'completed' AND t.completed_at >= datetime('now', '-7 days') GROUP BY DATE(t.completed_at) ORDER BY trip_date DESC",PASS,FAIL,exact_match
+22,Complex,Which drivers have the highest revenue?,"SELECT u.name, ROUND(SUM(t.total_fare), 2) AS total_total_fare 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+LEFT JOIN trips t ON d.driver_id = t.driver_id AND LOWER(t.status) = 'completed' 
+GROUP BY d.driver_id, u.name 
+ORDER BY total_total_fare DESC 
+LIMIT 10","SELECT u.name, d.rating, COUNT(t.trip_id) AS total_trips, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM drivers d JOIN users u ON d.user_id = u.user_id LEFT JOIN trips t ON d.driver_id = t.driver_id AND LOWER(t.status) = 'completed' GROUP BY d.driver_id ORDER BY total_revenue DESC LIMIT 10",PASS,FAIL,keys_match
+23,Complex,Show cancellations by driver vs rider,"SELECT c.cancelled_by, COUNT(c.cancel_id) AS total_cancellations 
+FROM cancellations c 
+LEFT JOIN drivers d ON c.driver_id = d.driver_id 
+LEFT JOIN trips t ON d.driver_id = t.driver_id 
+LEFT JOIN payments p ON c.payment_id = p.payment_id 
+WHERE (LOWER(c.cancelled_by) = 'driver' OR LOWER(c.cancelled_by) = 'rider') 
+AND c.cancel_date >= datetime('now', '-X days') 
+GROUP BY c.cancelled_by 
+ORDER BY total_cancellations DESC;","SELECT c.cancelled_by, COUNT(c.cancel_id) AS cancellation_count FROM cancellations c GROUP BY c.cancelled_by",FAIL,FAIL,"error: Execution failed on sql 'SELECT c.cancelled_by, CO"
+24,Complex,What is the average trip distance by zone type?,"SELECT pl.zone_type, ROUND(AVG(t.distance_km), 2) AS avg_trip_distance 
+FROM trips t 
+JOIN locations pl ON t.pickup_location_id = pl.location_id 
+GROUP BY pl.zone_type;","SELECT l.zone_type, ROUND(AVG(t.distance_km), 2) AS avg_distance, COUNT(t.trip_id) AS total_trips FROM trips t JOIN locations l ON t.pickup_location_id = l.location_id WHERE LOWER(t.status) = 'completed' GROUP BY l.zone_type ORDER BY avg_distance DESC",PASS,FAIL,keys_match
+25,Complex,Show monthly revenue trends for this year,"SELECT strftime('%Y-%m', t.completed_at) AS month, ROUND(SUM(t.total_fare), 2) AS monthly_total_fare 
+FROM trips t 
+WHERE LOWER(t.status) = 'completed' 
+AND strftime('%Y', t.completed_at) = strftime('%Y', 'now') 
+GROUP BY month 
+ORDER BY month ASC","SELECT strftime('%Y-%m', t.completed_at) AS month, ROUND(SUM(t.total_fare), 2) AS monthly_revenue, COUNT(t.trip_id) AS trip_count FROM trips t WHERE LOWER(t.status) = 'completed' AND strftime('%Y', t.completed_at) = strftime('%Y', 'now') GROUP BY strftime('%Y-%m', t.completed_at) ORDER BY month",PASS,FAIL,exact_match
+26,Complex,Which users have never taken a trip?,"SELECT u.user_id, u.name, u.email FROM users u LEFT JOIN riders r ON u.user_id = r.user_id LEFT JOIN trips t ON r.rider_id = t.rider_id WHERE t.trip_id IS NULL","SELECT u.user_id, u.name, u.city FROM users u LEFT JOIN riders r ON u.user_id = r.user_id LEFT JOIN trips t ON r.rider_id = t.rider_id WHERE u.is_driver = 0 AND t.trip_id IS NULL GROUP BY u.user_id",FAIL,FAIL,no_match
+27,Complex,Show average rating given by riders to drivers,"SELECT d.driver_id, u.name, ROUND(AVG(r.rating), 2) AS avg_rating 
+FROM reviews r 
+JOIN trips t ON r.trip_id = t.trip_id 
+JOIN drivers d ON t.driver_id = d.driver_id 
+JOIN users u ON d.user_id = u.user_id 
+GROUP BY d.driver_id, u.name",SELECT AVG(rv.rating) AS avg_review_rating FROM reviews rv JOIN users u_reviewer ON rv.reviewer_id = u_reviewer.user_id WHERE u_reviewer.is_driver = 0,FAIL,FAIL,no_match
+28,Complex,What is the peak hour for trip requests?,"SELECT strftime('%H', t.requested_at) AS peak_hour, COUNT(t.trip_id) AS total_requests 
+FROM trips t 
+GROUP BY peak_hour 
+ORDER BY total_requests DESC 
+LIMIT 1","SELECT strftime('%H', t.requested_at) AS hour_of_day, COUNT(t.trip_id) AS trip_requests FROM trips t GROUP BY strftime('%H', t.requested_at) ORDER BY trip_requests DESC LIMIT 3",FAIL,FAIL,no_match
+29,Complex,Show the most common pickup-dropoff zone pairs,"SELECT pl.zone_name AS pickup_zone, dl.zone_name AS dropoff_zone, COUNT(t.trip_id) AS trip_count 
+FROM trips t 
+JOIN locations pl ON t.pickup_location_id = pl.location_id 
+JOIN locations dl ON t.dropoff_location_id = dl.location_id 
+GROUP BY pl.zone_name, dl.zone_name 
+ORDER BY trip_count DESC 
+LIMIT 10","SELECT pl.zone_name AS pickup_zone, dl.zone_name AS dropoff_zone, COUNT(t.trip_id) AS trip_count FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id JOIN locations dl ON t.dropoff_location_id = dl.location_id GROUP BY pl.zone_name, dl.zone_name ORDER BY trip_count DESC LIMIT 10",PASS,PASS,exact_match
+30,Complex,Calculate driver utilization rate,"SELECT d.driver_id, u.name, 
+       ROUND(COUNT(t.trip_id) * 1.0 / NULLIF(COUNT(t2.trip_id), 0), 2) AS utilization_rate 
+FROM drivers d 
+JOIN users u ON d.user_id = u.user_id 
+LEFT JOIN trips t ON d.driver_id = t.driver_id 
+LEFT JOIN trips t2 ON d.driver_id = t2.driver_id AND LOWER(t2.status) = 'completed' 
+GROUP BY d.driver_id, u.name;","SELECT ROUND(COUNT(DISTINCT CASE WHEN t.trip_id IS NOT NULL THEN d.driver_id END) * 100.0 / COUNT(DISTINCT d.driver_id), 2) AS utilization_rate FROM drivers d LEFT JOIN trips t ON d.driver_id = t.driver_id WHERE d.is_active = 1",FAIL,FAIL,no_match

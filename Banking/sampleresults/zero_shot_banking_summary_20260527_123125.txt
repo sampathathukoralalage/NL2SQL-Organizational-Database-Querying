@@ -1,0 +1,87 @@
+================================================================================
+ZERO-SHOT NL2SQL EVALUATION REPORT - BANKING
+================================================================================
+
+Date: 2026-05-27 12:34:11
+Configuration: NO system prompt, NO examples, NO rules
+Database: bank_sqlite.db
+Total Questions: 30
+Execution Accuracy: 17/30 = 56.7%
+Exact Match: 0/30 = 0.0%
+
+Breakdown by Level:
+  Simple: EX=10/10 (100.0%), EM=0/10 (0.0%)
+  Medium: EX=4/10 (40.0%), EM=0/10 (0.0%)
+  Complex: EX=3/10 (30.0%), EM=0/10 (0.0%)
+
+Failed Queries (Zero-Shot):
+
+Q12 [Medium]: Show highest balance accounts
+  Generated: SELECT * FROM accounts ORDER BY balance DESC LIMIT 1;
+  Gold: SELECT a.account_id, a.customer_id, a.account_type, a.balance_usd, a.open_date FROM accounts a ORDER BY a.balance_usd DESC
+
+Q13 [Medium]: What is the total balance by account type?
+  Generated: SELECT account_type, SUM(balance) AS total_balance
+FROM accounts
+GROUP BY account_type;
+  Gold: SELECT a.account_type, ROUND(SUM(a.balance_usd), 2) AS total_balance FROM accounts a GROUP BY a.account_type ORDER BY total_balance DESC
+
+Q15 [Medium]: Show valid credit cards (not expired)
+  Generated: SELECT * FROM credit_cards WHERE expiration_date > CURRENT_DATE;
+  Gold: SELECT cd.card_id, cd.account_id, cd.card_type, cd.expiration_date FROM cards cd WHERE cd.expiration_date >= date('now')
+
+Q16 [Medium]: Show the largest transactions with merchant names
+  Generated: SELECT transactions.amount, merchants.name
+FROM transactions
+JOIN merchants ON transactions.merchant_id = merchants.id
+ORDER BY transactions.amount DESC
+LIMIT 10;
+  Gold: SELECT t.transaction_id, t.account_id, m.merchant_name, m.city, t.amount_usd, t.transaction_date FROM transactions t JOIN merchants m ON t.merchant_id = m.merchant_id ORDER BY t.amount_usd DESC
+
+Q19 [Medium]: Show customers who have accounts with balance above $10,000
+  Generated: SELECT * FROM customers WHERE account_balance > 10000;
+  Gold: SELECT DISTINCT c.customer_id, c.first_name, c.last_name, c.city, a.balance_usd FROM customers c JOIN accounts a ON c.customer_id = a.customer_id WHERE a.balance_usd > 10000 ORDER BY a.balance_usd DES
+
+Q20 [Medium]: What is the average transaction amount by merchant?
+  Generated: SELECT merchant_id, AVG(transaction_amount) AS average_transaction_amount
+FROM transactions
+GROUP BY merchant_id;
+  Gold: SELECT m.merchant_name, ROUND(AVG(t.amount_usd), 2) AS avg_transaction_amount, COUNT(t.transaction_id) AS transaction_count FROM transactions t JOIN merchants m ON t.merchant_id = m.merchant_id GROUP 
+
+Q21 [Complex]: Show total spending by customer
+  Generated: SELECT customer_id, SUM(amount) AS total_spending
+FROM transactions
+GROUP BY customer_id;
+  Gold: SELECT c.customer_id, c.first_name, c.last_name, c.city, ROUND(SUM(t.amount_usd), 2) AS total_spending, COUNT(t.transaction_id) AS transaction_count FROM customers c JOIN accounts a ON c.customer_id =
+
+Q22 [Complex]: Show total spending by merchant
+  Generated: SELECT merchant, SUM(amount) AS total_spending
+FROM transactions
+GROUP BY merchant;
+  Gold: SELECT m.merchant_id, m.merchant_name, m.city, ROUND(SUM(t.amount_usd), 2) AS total_spending, COUNT(t.transaction_id) AS transaction_count FROM merchants m JOIN transactions t ON m.merchant_id = t.mer
+
+Q23 [Complex]: Which city has the most customers?
+  Generated: SELECT city, COUNT(*) AS customer_count
+FROM customers
+GROUP BY city
+ORDER BY customer_count DESC
+LIMIT 1;
+  Gold: SELECT c.city, COUNT(c.customer_id) AS customer_count FROM customers c GROUP BY c.city ORDER BY customer_count DESC LIMIT 5
+
+Q25 [Complex]: Show customers with no transactions
+  Generated: SELECT * FROM customers WHERE id NOT IN (SELECT customer_id FROM transactions);
+  Gold: SELECT c.customer_id, c.first_name, c.last_name, c.city FROM customers c LEFT JOIN accounts a ON c.customer_id = a.customer_id LEFT JOIN transactions t ON a.account_id = t.account_id WHERE t.transacti
+
+Q26 [Complex]: What is the total balance by city?
+  Generated: SELECT city, SUM(balance) AS total_balance FROM your_table_name GROUP BY city;
+  Gold: SELECT c.city, ROUND(SUM(a.balance_usd), 2) AS total_balance, COUNT(a.account_id) AS account_count FROM customers c JOIN accounts a ON c.customer_id = a.customer_id GROUP BY c.city ORDER BY total_bala
+
+Q28 [Complex]: What is the average credit score by city?
+  Generated: SELECT city, AVG(credit_score) AS average_credit_score
+FROM your_table_name
+GROUP BY city;
+  Gold: SELECT c.city, ROUND(AVG(c.credit_score), 2) AS avg_credit_score, COUNT(c.customer_id) AS customer_count FROM customers c GROUP BY c.city ORDER BY avg_credit_score DESC
+
+Q30 [Complex]: Show customers with high credit score and high account balances (both > 700 credit score and > $50,000 balance)
+  Generated: SELECT * FROM customers WHERE credit_score > 700 AND account_balance > 50000;
+  Gold: SELECT c.customer_id, c.first_name, c.last_name, c.city, c.credit_score, ROUND(SUM(a.balance_usd), 2) AS total_balance FROM customers c JOIN accounts a ON c.customer_id = a.customer_id WHERE c.credit_

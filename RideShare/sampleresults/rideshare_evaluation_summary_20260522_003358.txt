@@ -1,0 +1,43 @@
+================================================================================
+RIDESHARE NL2SQL EVALUATION REPORT
+================================================================================
+
+Date: 2026-05-22 00:33:58
+Total Questions: 30
+Execution Accuracy: 23/30 = 76.7%
+Exact Match: 7/30 = 23.3%
+
+Breakdown by Level:
+  Simple: EX=10/10 (100.0%), EM=6/10 (60.0%)
+  Medium: EX=8/10 (80.0%), EM=1/10 (10.0%)
+  Complex: EX=5/10 (50.0%), EM=0/10 (0.0%)
+
+Failed Queries:
+
+Q16 [Medium]: Which riders have taken the most trips?
+  Gold: SELECT u.name, u.city, r.total_trips FROM riders r JOIN users u ON r.user_id = u.user_id ORDER BY r.total_trips DESC LIMIT 10
+  Generated: SELECT r.rider_id, u.name, r.total_trips FROM riders r JOIN users u ON r.user_id = u.user_id ORDER BY r.total_trips DESC
+
+Q17 [Medium]: Show failed payments
+  Gold: SELECT p.payment_id, p.trip_id, p.amount, p.method, p.status FROM payments p WHERE LOWER(p.status) = 'failed'
+  Generated: SELECT t.trip_id, p.amount, p.method, p.status, p.paid_at FROM payments p JOIN trips t ON p.trip_id = t.trip_id WHERE LOWER(p.status) = 'failed'
+
+Q22 [Complex]: Which drivers have the highest revenue?
+  Gold: SELECT u.name, d.rating, COUNT(t.trip_id) AS total_trips, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM drivers d JOIN users u ON d.user_id = u.user_id LEFT JOIN trips t ON d.driver_id = t.driver_
+  Generated: SELECT d.driver_id, u.name, ROUND(SUM(t.total_fare), 2) AS total_revenue FROM trips t JOIN drivers d ON t.driver_id = d.driver_id JOIN users u ON d.user_id = u.user_id GROUP BY d.driver_id, u.name ORD
+
+Q26 [Complex]: Which users have never taken a trip?
+  Gold: SELECT u.user_id, u.name, u.city FROM users u LEFT JOIN riders r ON u.user_id = r.user_id LEFT JOIN trips t ON r.rider_id = t.rider_id WHERE u.is_driver = 0 AND t.trip_id IS NULL GROUP BY u.user_id
+  Generated: SELECT u.user_id, u.name, u.email, u.phone, u.city, u.date_joined, u.is_driver FROM users u LEFT JOIN riders r ON u.user_id = r.user_id LEFT JOIN trips t ON r.rider_id = t.rider_id WHERE t.trip_id IS 
+
+Q27 [Complex]: Show average rating given by riders to drivers
+  Gold: SELECT AVG(rv.rating) AS avg_review_rating FROM reviews rv JOIN users u_reviewer ON rv.reviewer_id = u_reviewer.user_id WHERE u_reviewer.is_driver = 0
+  Generated: SELECT ROUND(AVG(r.rating), 2) AS avg_rating FROM reviews rev JOIN riders r ON rev.reviewer_id = r.user_id JOIN drivers d ON rev.reviewee_id = d.user_id
+
+Q28 [Complex]: What is the peak hour for trip requests?
+  Gold: SELECT strftime('%H', t.requested_at) AS hour_of_day, COUNT(t.trip_id) AS trip_requests FROM trips t GROUP BY strftime('%H', t.requested_at) ORDER BY trip_requests DESC LIMIT 3
+  Generated: SELECT strftime('%H', t.requested_at) AS hour, COUNT(t.trip_id) AS total_requests FROM trips t GROUP BY hour ORDER BY total_requests DESC LIMIT 1
+
+Q29 [Complex]: Show the most common pickup-dropoff zone pairs
+  Gold: SELECT pl.zone_name AS pickup_zone, dl.zone_name AS dropoff_zone, COUNT(t.trip_id) AS trip_count FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id JOIN locations dl ON t.dropoff_
+  Generated: SELECT pl.zone_name AS pickup_zone, dl.zone_name AS dropoff_zone, COUNT(t.trip_id) AS total_trips FROM trips t JOIN locations pl ON t.pickup_location_id = pl.location_id JOIN locations dl ON t.dropoff

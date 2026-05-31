@@ -1,0 +1,156 @@
+================================================================================
+ZERO-SHOT NL2SQL EVALUATION REPORT
+================================================================================
+
+Date: 2026-05-27 12:13:23
+Configuration: NO system prompt, NO examples, NO rules
+Total Questions: 30
+Execution Accuracy: 2/30 = 6.7%
+Exact Match: 0/30 = 0.0%
+
+Breakdown by Level:
+  Simple: EX=1/10 (10.0%), EM=0/10 (0.0%)
+  Medium: EX=1/10 (10.0%), EM=0/10 (0.0%)
+  Complex: EX=0/10 (0.0%), EM=0/10 (0.0%)
+
+Failed Queries (Zero-Shot):
+
+Q1 [Simple]: Show me all the laptops we have
+  Generated: SELECT * FROM laptops;
+  Gold: SELECT asset_id, asset_name, category, location, condition, status FROM assets WHERE LOWER(category) = 'laptop'
+
+Q2 [Simple]: Which assets are currently under maintenance?
+  Generated: SELECT * FROM assets WHERE status = 'under maintenance';
+  Gold: SELECT asset_id, asset_name, category, location FROM assets WHERE LOWER(status) = 'under maintenance'
+
+Q3 [Simple]: List all assets in poor condition
+  Generated: SELECT * FROM assets WHERE condition = 'poor';
+  Gold: SELECT asset_id, asset_name, category, location, status FROM assets WHERE LOWER(condition) = 'poor'
+
+Q4 [Simple]: How many active assets do we have?
+  Generated: SELECT COUNT(*) FROM assets WHERE status = 'active';
+  Gold: SELECT COUNT(*) AS total_active FROM assets WHERE LOWER(status) = 'active'
+
+Q5 [Simple]: Show me all high risk assets
+  Generated: SELECT * FROM assets WHERE risk_level = 'high';
+  Gold: SELECT asset_id, asset_name, category, location, condition, status FROM assets WHERE LOWER(risk_level) = 'high'
+
+Q7 [Simple]: List all decommissioned assets
+  Generated: SELECT * FROM assets WHERE status = 'decommissioned';
+  Gold: SELECT asset_id, asset_name, category, location FROM assets WHERE LOWER(status) = 'decommissioned'
+
+Q8 [Simple]: Show the 5 most expensive assets
+  Generated: SELECT * FROM assets ORDER BY price DESC LIMIT 5;
+  Gold: SELECT asset_id, asset_name, category, purchase_cost FROM assets ORDER BY purchase_cost DESC LIMIT 5
+
+Q9 [Simple]: Which assets have no maintenance record?
+  Generated: SELECT * FROM assets WHERE id NOT IN (SELECT asset_id FROM maintenance_records);
+  Gold: SELECT asset_id, asset_name, category, location FROM assets WHERE last_maintenance IS NULL
+
+Q10 [Simple]: Show all servers
+  Generated: SELECT * FROM servers;
+  Gold: SELECT asset_id, asset_name, category, location, condition FROM assets WHERE LOWER(category) = 'server'
+
+Q11 [Medium]: Show laptops that are in good condition and currently active
+  Generated: SELECT * FROM laptops WHERE condition = 'good' AND status = 'active';
+  Gold: SELECT asset_id, asset_name, category, location, condition, status FROM assets WHERE LOWER(category) = 'laptop' AND LOWER(condition) = 'good' AND LOWER(status) = 'active'
+
+Q12 [Medium]: Which assets have an expired warranty?
+  Generated: SELECT * FROM assets WHERE warranty_expiration_date < DATE('now');
+  Gold: SELECT asset_id, asset_name, category, warranty_expiry, condition FROM assets WHERE warranty_expiry < date('now')
+
+Q13 [Medium]: Show high risk assets that need repair
+  Generated: SELECT * FROM assets WHERE risk_level = 'high' AND needs_repair = 1;
+  Gold: SELECT asset_id, asset_name, category, location, condition FROM assets WHERE LOWER(risk_level) = 'high' AND LOWER(status) = 'needs repair'
+
+Q15 [Medium]: What is the average purchase cost by category?
+  Generated: SELECT category, AVG(purchase_cost) AS average_purchase_cost
+FROM purchases
+GROUP BY category;
+  Gold: SELECT category, ROUND(AVG(purchase_cost), 2) as avg_cost FROM assets GROUP BY category ORDER BY avg_cost DESC
+
+Q16 [Medium]: Show servers that are either high risk or in poor condition
+  Generated: SELECT * FROM servers WHERE risk_level = 'high' OR condition = 'poor';
+  Gold: SELECT asset_id, asset_name, category, condition, risk_level FROM assets WHERE LOWER(category) = 'server' AND (LOWER(risk_level) = 'high' OR LOWER(condition) = 'poor')
+
+Q17 [Medium]: List assets with their maintenance count
+  Generated: SELECT assets.*, COUNT(maintenance.id) AS maintenance_count
+FROM assets
+LEFT JOIN maintenance ON assets.id = maintenance.asset_id
+GROUP BY assets.id;
+  Gold: SELECT a.asset_id, a.asset_name, a.category, COUNT(m.maintenance_id) as maintenance_count FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id GROUP BY a.asset_id ORDER BY maintenance_coun
+
+Q18 [Medium]: Show assets purchased before 2020 that are still active
+  Generated: SELECT * FROM assets WHERE purchase_date < '2020-01-01' AND status = 'active';
+  Gold: SELECT asset_id, asset_name, category, purchase_date, status FROM assets WHERE purchase_date < '2020-01-01' AND LOWER(status) = 'active'
+
+Q19 [Medium]: Which assets are under warranty and in good condition?
+  Generated: SELECT * FROM assets WHERE warranty_status = 'under warranty' AND condition = 'good';
+  Gold: SELECT asset_id, asset_name, category, warranty_expiry, condition FROM assets WHERE warranty_expiry >= date('now') AND LOWER(condition) = 'good'
+
+Q20 [Medium]: What is the total maintenance cost for each asset?
+  Generated: SELECT asset_id, SUM(maintenance_cost) AS total_maintenance_cost
+FROM maintenance_records
+GROUP BY asset_id;
+  Gold: SELECT a.asset_id, a.asset_name, a.category, ROUND(SUM(m.cost), 2) as total_cost FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id GROUP BY a.asset_id ORDER BY total_cost DESC
+
+Q21 [Complex]: Show high risk assets with expired warranties that have never been maintained
+  Generated: SELECT * FROM assets 
+WHERE risk_level = 'high' 
+AND warranty_expiration < CURRENT_DATE 
+AND maintenance_records IS NULL;
+  Gold: SELECT asset_id, asset_name, category, location, warranty_expiry FROM assets WHERE LOWER(risk_level) = 'high' AND warranty_expiry < date('now') AND last_maintenance IS NULL
+
+Q22 [Complex]: Which assets haven't had maintenance in the last year?
+  Generated: SELECT * FROM assets WHERE last_maintenance < DATE('now', '-1 year');
+  Gold: SELECT asset_id, asset_name, category, last_maintenance FROM assets WHERE last_maintenance < date('now', '-365 days') OR last_maintenance IS NULL
+
+Q23 [Complex]: Show maintenance history for all high risk assets
+  Generated: SELECT * FROM maintenance_history WHERE asset_id IN (SELECT id FROM assets WHERE risk_level = 'high');
+  Gold: SELECT a.asset_name, a.category, a.risk_level, m.maintenance_date, m.maintenance_type, m.cost, m.technician FROM assets a JOIN maintenance m ON a.asset_id = m.asset_id WHERE LOWER(a.risk_level) = 'hig
+
+Q24 [Complex]: What is the average current value by risk level?
+  Generated: SELECT risk_level, AVG(current_value) AS average_current_value
+FROM your_table_name
+GROUP BY risk_level;
+  Gold: SELECT risk_level, COUNT(*) as count, ROUND(AVG(current_value), 2) as avg_value FROM assets GROUP BY risk_level
+
+Q25 [Complex]: Show assets in poor condition or with expired warranty, ordered by purchase date
+  Generated: SELECT * FROM assets WHERE condition = 'poor' OR warranty_expiration < DATE('now') ORDER BY purchase_date;
+  Gold: SELECT asset_id, asset_name, category, condition, warranty_expiry, purchase_date FROM assets WHERE LOWER(condition) = 'poor' OR warranty_expiry < date('now') ORDER BY purchase_date
+
+Q26 [Complex]: Which categories have the highest average maintenance cost?
+  Generated: SELECT category, AVG(maintenance_cost) AS average_maintenance_cost
+FROM your_table_name
+GROUP BY category
+ORDER BY average_maintenance_cost DESC;
+  Gold: SELECT a.category, ROUND(AVG(m.cost), 2) as avg_cost FROM assets a JOIN maintenance m ON a.asset_id = m.asset_id GROUP BY a.category ORDER BY avg_cost DESC
+
+Q27 [Complex]: Show assets with more than 3 maintenance events
+  Generated: SELECT asset_id, COUNT(*) AS maintenance_event_count
+FROM maintenance_events
+GROUP BY asset_id
+HAVING COUNT(*) > 3;
+  Gold: SELECT a.asset_id, a.asset_name, a.category, COUNT(m.maintenance_id) as maint_count FROM assets a JOIN maintenance m ON a.asset_id = m.asset_id GROUP BY a.asset_id HAVING COUNT(m.maintenance_id) > 3 O
+
+Q28 [Complex]: List high risk assets purchased more than 4 years ago with their total maintenance spending
+  Generated: SELECT asset_id, SUM(maintenance_spending) AS total_maintenance_spending
+FROM assets
+WHERE risk_level = 'high' AND purchase_date < DATE('now', '-4 years')
+GROUP BY asset_id;
+  Gold: SELECT a.asset_id, a.asset_name, a.purchase_date, ROUND(SUM(m.cost), 2) as total_spent FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id WHERE LOWER(a.risk_level) = 'high' AND a.purchas
+
+Q29 [Complex]: Show the most recent maintenance for each asset category
+  Generated: SELECT a.category, m.*
+FROM maintenance m
+JOIN assets a ON m.asset_id = a.id
+WHERE m.date = (
+    SELECT MAX(m2.date)
+    FROM maintenance m2
+    JOIN assets a2 ON m2.asset_id = a2.id
+    WHERE a2.cat
+  Gold: SELECT a.category, MAX(m.maintenance_date) as latest_maintenance FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id GROUP BY a.category
+
+Q30 [Complex]: Which assets have lost more than 70% of their original value?
+  Generated: SELECT asset_name FROM assets WHERE (original_value - current_value) / original_value > 0.7;
+  Gold: SELECT asset_id, asset_name, category, purchase_cost, current_value, ROUND((1 - current_value/purchase_cost)*100, 1) as depreciation_pct FROM assets WHERE current_value < purchase_cost * 0.30

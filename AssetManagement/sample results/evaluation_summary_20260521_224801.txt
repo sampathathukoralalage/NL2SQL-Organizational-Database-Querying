@@ -1,0 +1,31 @@
+================================================================================
+ASSET MANAGEMENT NL2SQL EVALUATION REPORT
+================================================================================
+
+Date: 2026-05-21 22:48:01
+Total Questions: 30
+Execution Accuracy: 26/30 = 86.7%
+Exact Match: 4/30 = 13.3%
+
+Breakdown by Level:
+  Simple: EX=10/10 (100.0%), EM=4/10 (40.0%)
+  Medium: EX=9/10 (90.0%), EM=0/10 (0.0%)
+  Complex: EX=7/10 (70.0%), EM=0/10 (0.0%)
+
+Failed Queries:
+
+Q16 [Medium]: Show servers that are either high risk or in poor condition
+  Gold: SELECT asset_id, asset_name, category, condition, risk_level FROM assets WHERE LOWER(category) = 'server' AND (LOWER(risk_level) = 'high' OR LOWER(condition) = 'poor')
+  Generated: SELECT asset_id, asset_name, category, location, condition, status FROM assets WHERE LOWER(risk_level) = 'high' OR LOWER(condition) = 'poor'
+
+Q22 [Complex]: Which assets haven't had maintenance in the last year?
+  Gold: SELECT asset_id, asset_name, category, last_maintenance FROM assets WHERE last_maintenance < date('now', '-365 days') OR last_maintenance IS NULL
+  Generated: SELECT asset_id, asset_name, category FROM assets WHERE last_maintenance IS NULL OR last_maintenance < '2022-10-01'
+
+Q23 [Complex]: Show maintenance history for all high risk assets
+  Gold: SELECT a.asset_name, a.category, a.risk_level, m.maintenance_date, m.maintenance_type, m.cost, m.technician FROM assets a JOIN maintenance m ON a.asset_id = m.asset_id WHERE LOWER(a.risk_level) = 'hig
+  Generated: SELECT m.maintenance_id, m.asset_id, m.maintenance_date, m.maintenance_type, m.cost, m.technician, m.notes FROM maintenance m JOIN assets a ON m.asset_id = a.asset_id WHERE LOWER(a.risk_level) = 'high
+
+Q28 [Complex]: List high risk assets purchased more than 4 years ago with their total maintenance spending
+  Gold: SELECT a.asset_id, a.asset_name, a.purchase_date, ROUND(SUM(m.cost), 2) as total_spent FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id WHERE LOWER(a.risk_level) = 'high' AND a.purchas
+  Generated: SELECT a.asset_id, a.asset_name, a.category, SUM(m.cost) AS total_maintenance_spending FROM assets a LEFT JOIN maintenance m ON a.asset_id = m.asset_id WHERE LOWER(a.risk_level) = 'high' AND a.purchas
